@@ -65,11 +65,14 @@ docker compose version
    cp .env.example .env
    chmod 600 .env
    ```
-2. Generate secrets and replace placeholders in `.env`:
+2. Generate secrets and database credentials, then replace placeholders in `.env`:
    ```bash
    openssl rand -hex 16
    openssl rand -base64 32
+   openssl rand -base64 32
    ```
+   Set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, then build `DB_CONNECTION_URI`
+   from those values (format: `postgres://<user>:<password>@db:5432/<db>`).
 3. Start stack:
    ```bash
    make start
@@ -107,7 +110,7 @@ make health
 | Step | Goal | Command | Observed result (truncated) | Status |
 |---|---|---|---|---|
 | 1 | Analyze source PRD | `cat PRD-01.md` | Existing plan focuses on Docker Compose + localhost-first deployment. | Done |
-| 2 | Validate official references | `curl`/doc lookup (Infisical docs + compose sample) | Confirmed required vars: `ENCRYPTION_KEY`, `AUTH_SECRET`, `DB_CONNECTION_URI`, `REDIS_URL`, `SITE_URL`. | Done |
+| 2 | Validate official references | `curl`/doc lookup (Infisical docs + compose sample) | Confirmed required vars: `ENCRYPTION_KEY`, `AUTH_SECRET`, `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `DB_CONNECTION_URI`, `REDIS_URL`, `SITE_URL`. | Done |
 | 3 | Create infra files | `apply_patch` on `docker-compose.yml`, `.env.example`, `Makefile` | Baseline stack and lifecycle commands added. | Done |
 | 4 | Bring up stack locally | `make start` | TODO on target Ubuntu host. | Pending |
 | 5 | Check API health | `make health` | TODO on target Ubuntu host. | Pending |
@@ -126,6 +129,7 @@ make health
 
 - Bind Infisical only to `127.0.0.1`.
 - Do not expose PostgreSQL/Redis ports.
+- Keep database credentials in `.env` only, never hardcoded in Compose.
 - Keep `.env` outside VCS and set restrictive permissions (`chmod 600`).
 - Persist database and redis data through named volumes.
 
