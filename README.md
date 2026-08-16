@@ -148,7 +148,7 @@ make health
 |---|---|
 | Input tokens | 1,021,069 |
 | Output tokens | 11,507 |
-| Total AI cost/AIU | 52,785,925,500 nano-AIU |
+| Total AI cost/AIC | 53 AIC (55 XPF) |
 | Cache hits | 883,712 cache-read tokens / 0 cache-write tokens |
 | Tool calls | 16 |
 | Delegated sub-agents invoked | 1 (`research`) |
