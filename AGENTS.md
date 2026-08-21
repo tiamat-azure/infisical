@@ -2,9 +2,12 @@
 
 ## What this project does
 
-This repo is an execution-oriented blueprint to install and operate a local self-hosted Infisical stack on Ubuntu 26 using Docker Compose.  
-It documents both the target runtime topology and a step-by-step evidence log so each operation can be replayed safely.  
-Scope is phase-1 local deployment only (localhost exposure), plus CLI setup and health validation.
+This repo is an execution-oriented blueprint to install and operate a local self-hosted
+Infisical stack on Ubuntu 26 using Docker Compose.\
+It documents both the target runtime topology and a step-by-step evidence log so each
+operation can be replayed safely.\
+Scope is phase-1 local deployment only (localhost exposure), plus CLI setup and health
+validation.
 
 ## Commands
 
@@ -19,7 +22,8 @@ make logs
 make health
 ```
 
-Initial setup flow is documented in `README.md` (Context, Initial setup, Execution journal).
+Initial setup flow is documented in `README.md` (Context, Initial setup, Execution
+journal).
 
 ## Architecture
 
@@ -46,8 +50,10 @@ Initial setup flow is documented in `README.md` (Context, Initial setup, Executi
 
 ## Known pitfalls
 
-- Regenerating `ENCRYPTION_KEY` on an existing database can make stored secrets unreadable.
-- Exposing Infisical publicly before local validation expands risk and troubleshooting scope.
+- Regenerating `ENCRYPTION_KEY` on an existing database can make stored secrets
+  unreadable.
+- Exposing Infisical publicly before local validation expands risk and troubleshooting
+  scope.
 - Opening DB/Redis ports is unnecessary for this phase and should remain disabled.
 
 ## Configuration
@@ -56,3 +62,13 @@ Initial setup flow is documented in `README.md` (Context, Initial setup, Executi
   - `ENCRYPTION_KEY`
   - `AUTH_SECRET`
 - Keep `SITE_URL` aligned with bind target (`http://localhost:8080` by default).
+
+## Session metrics tracking
+
+- `README.md` has an "AI agent session metrics" section (Input tokens, Output tokens,
+  Total AI cost/AIC, Cache hits, Tool calls, Delegated sub-agents invoked).
+- These metrics are cumulative across the whole project history, not just the current
+  session: at the end of every execution pass, add the current session's numbers to the
+  existing totals in that table instead of overwriting them.
+- This matters because sessions get cleared regularly; the README table is the only
+  durable record of total cost and usage. Never reset or drop prior values.
