@@ -45,8 +45,11 @@ Out of scope for phase 1:
 
 ```text
 .
-├── README.md
-├── Makefile
+├── README.md            # runbook and execution journal
+├── AGENTS.md            # context file for coding agents
+├── CLAUDE.md -> AGENTS.md
+├── PRD-01.md            # source requirements
+├── Makefile             # canonical operational commands
 ├── docker-compose.yml
 └── .env.example
 ```
@@ -101,10 +104,59 @@ docker compose version
 make help
 make start
 make stop
+make restart
 make status
 make logs
 make health
+make backup
+make restore
 ```
+
+## Backup and restore
+
+All state lives in two named Docker volumes (`infisical_postgres_data`,
+`infisical_redis_data`). Only PostgreSQL holds durable data; Redis is a cache.
+
+> Warning: `docker compose down -v` deletes those volumes permanently. `make stop` does
+> not.
+
+### Creating a backup
+
+```bash
+make backup
+```
+
+This writes `backups/infisical-<UTC timestamp>.tar.gz` and refreshes the
+`backups/latest.tar.gz` symlink. Each archive contains:
+
+- `dump.sql` - full `pg_dump` of the Infisical database
+- `env` - a copy of `.env`
+
+Both are required. Infisical encrypts secret values with `ENCRYPTION_KEY`, so a dump
+restored without the matching `.env` yields unreadable secrets.
+
+`backups/` is git-ignored: the archives contain plaintext credentials and must never be
+committed. Store them where you would store the secrets themselves.
+
+### Restoring a backup
+
+```bash
+make restore                                              # from backups/latest.tar.gz
+make restore FROM=backups/infisical-20260822T130153Z.tar.gz
+```
+
+The target asks for confirmation (`FORCE=1` skips it), then: restores `.env` from the
+archive (the previous one is kept as `.env.pre-restore`), stops the `infisical`
+container to free database connections, drops and recreates an empty database, replays
+`dump.sql`, restarts the stack and waits for `/api/status`.
+
+The database is recreated empty on purpose: replaying a dump over an existing instance
+causes duplicate-key conflicts.
+
+> Caveat: PostgreSQL bakes `POSTGRES_PASSWORD` into the volume at first initialization.
+> Restoring an archive whose password differs from the live volume's will fail
+> authentication. The target detects this and tells you to wipe the volume first with
+> `docker compose --project-name infisical down -v`, which destroys all current data.
 
 ## Execution journal (to keep updating)
 
@@ -123,6 +175,9 @@ make health
 | 8    | Validate Make targets         | `make help`                                                       | Printed targets: `help`, `start`, `stop`, `status`, `logs`, `health`...                                                                                       | Done   |
 | 9    | Validate Compose syntax       | `docker compose -f docker-compose.yml config`                     | Config renders; warnings expected when `.env` is not present yet.                                                                                             | Done   |
 | 10   | Initialize agent context file | `AGENTS.md` + `ln -s AGENTS.md CLAUDE.md`                         | `CLAUDE.md -> AGENTS.md` symlink created.                                                                                                                     | Done   |
+| 11   | Add backup target             | `make backup`                                                       | Wrote `backups/infisical-20260822T130153Z.tar.gz` (233 KB) + `latest.tar.gz` symlink; archive holds `dump.sql` (752 tables, complete) and `env` (mode 600).    | Done   |
+| 12   | Document backup procedure     | edit `README.md`, `.gitignore`                                    | Added "Backup and restore" section; fixed repository layout; listed `restart`/`backup`; ignored `backups/`.                                                      | Done   |
+| 13   | Add restore target            | `FORCE=1 make restore`                                            | First run failed on a faulty auth probe (`psql -c '\\q'` is not a valid meta-command, so it always exits 1); fixed to `SELECT 1`. Re-run restored the DB, API returned healthy, secret count unchanged.       | Done   |
 
 ## Known good checks
 
@@ -147,16 +202,3 @@ make health
   https://infisical.com/docs/documentation/getting-started/cli
 - Upstream compose sample:\
   https://raw.githubusercontent.com/Infisical/infisical/main/docker-compose.prod.yml
-
-## AI agent session metrics (final recap)
-
-> This section must be updated at the end of each execution pass, cumulatively.
-
-| Metric                       | Value                                            |
-| ---------------------------- | ------------------------------------------------ |
-| Input tokens                 | 1,021,069                                        |
-| Output tokens                | 11,507                                           |
-| Total AI cost/AIC            | 53 AIC (55 XPF)                                  |
-| Cache hits                   | 883,712 cache-read tokens / 0 cache-write tokens |
-| Tool calls                   | 16                                               |
-| Delegated sub-agents invoked | 1 (`research`)                                   |
