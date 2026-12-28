@@ -47,7 +47,6 @@ Out of scope for phase 1:
 .
 ├── README.md            # runbook and execution journal
 ├── AGENTS.md            # context file for coding agents
-├── CLAUDE.md -> AGENTS.md
 ├── PRD-01.md            # source requirements
 ├── Makefile             # canonical operational commands
 ├── docker-compose.yml
